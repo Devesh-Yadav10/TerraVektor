@@ -53,6 +53,23 @@ The primary backend is a high-performance Express/Node.js application serving bo
 - **Analyst Review Workflow**: In-memory candidate persistence, validation status, and audit provenance logging.
 - **Single-Port Serving**: Mounts Vite middleware during development and serves compiled `dist/` static assets in production on port 3000.
 
+### In-memory cache retention
+
+The server uses fixed entry caps and least-recently-used eviction. Expiry is measured from insertion,
+not extended by reads. Expired values are removed on access, iteration or writes.
+
+| Cache | Entry cap | Retention |
+| --- | ---: | --- |
+| Sentinel-2 search observations | 100 | Fresh hits for 1 hour; fallback observations for up to 24 hours |
+| Preview images | 50 | 24 hours |
+| Overview rasters | 20 | 1 hour |
+| Change analysis results | 100 | 24 hours |
+| Built-up analysis results | 100 | 24 hours |
+
+Forced search refresh still bypasses the fresh-hit path. A change analysis ID and its request key refer
+to the same cached entry and are evicted together. These are in-memory caches, not durable storage;
+old analysis IDs and preview results may need to be regenerated after eviction or expiry.
+
 ## 4. Python Raster Service Isolation
 
 - **Role**: Designed exclusively for heavy numerical array computations (Rasterio, GDAL, GeoPandas, NumPy).
